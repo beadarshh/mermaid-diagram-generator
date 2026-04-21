@@ -1,0 +1,478 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* ============================================================
+   DESIGN SYSTEM — Pinterest-Inspired
+   Token Architecture: --base-* / --sema-* / --comp-*
+   ============================================================ */
+
+:root {
+  /* ── Base Colors ── */
+  --base-color-brand-red:       #e60023;
+  --base-color-text-primary:    #211922;  /* Plum Black */
+  --base-color-text-secondary:  #62625b;  /* Olive Gray */
+  --base-color-text-muted:      #91918c;  /* Warm Silver */
+  --base-color-text-white:      #ffffff;
+  --base-color-surface-white:   #ffffff;
+  --base-color-surface-fog:     #f6f6f3;
+  --base-color-surface-sand:    #e5e5e0;  /* Secondary button bg */
+  --base-color-surface-warm:    #e0e0d9;  /* Circular button bg */
+  --base-color-surface-dark:    #33332e;  /* Dark footer */
+  --base-color-border:          #91918c;
+  --base-color-border-disabled: #c8c8c1;
+  --base-color-border-hover:    #bcbcb3;
+  --base-color-focus:           #435ee5;
+  --base-color-link:            #2b48d4;
+
+  /* ── Semantic Tokens ── */
+  --sema-bg-page:               var(--base-color-surface-white);
+  --sema-bg-surface:            var(--base-color-surface-fog);
+  --sema-bg-card:               var(--base-color-surface-white);
+  --sema-bg-dark:               var(--base-color-surface-dark);
+  --sema-text-default:          var(--base-color-text-primary);
+  --sema-text-secondary:        var(--base-color-text-secondary);
+  --sema-text-muted:            var(--base-color-text-muted);
+  --sema-border:                var(--base-color-border);
+  --sema-accent:                var(--base-color-brand-red);
+  --sema-focus-ring:            var(--base-color-focus);
+
+  /* ── Radius Scale ── */
+  --radius-sm:      12px;
+  --radius-btn:     16px;
+  --radius-card:    20px;
+  --radius-lg:      28px;
+  --radius-section: 32px;
+  --radius-hero:    40px;
+  --radius-circle:  50%;
+
+  /* ── Spacing (8px base) ── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* ── Font ── */
+  --font-primary: 'Inter', -apple-system, system-ui, 'Segoe UI', Roboto,
+                  Helvetica Neue, Arial, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Fira Mono', 'Consolas', monospace;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-primary);
+  background: var(--sema-bg-page);
+  color: var(--sema-text-default);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+#root {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ── */
+.pg-header {
+  height: 64px;
+  background: var(--sema-bg-page);
+  border-bottom: 1px solid var(--base-color-surface-sand);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-6);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.pg-header__logo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  text-decoration: none;
+}
+
+.pg-header__logo-icon {
+  width: 32px;
+  height: 32px;
+  background: var(--sema-accent);
+  border-radius: var(--radius-circle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.5px;
+}
+
+.pg-header__logo-text {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--sema-text-default);
+  letter-spacing: -0.5px;
+}
+
+.pg-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+/* ── Main Split Layout ── */
+.pg-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: calc(100vh - 64px);
+  overflow: hidden;
+}
+
+.pg-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pg-pane--left {
+  border-right: 1px solid var(--base-color-surface-sand);
+  background: var(--sema-bg-page);
+}
+
+.pg-pane--right {
+  background: var(--sema-bg-surface);
+}
+
+/* ── Pane Header Bar ── */
+.pane-bar {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-5);
+  border-bottom: 1px solid var(--base-color-surface-sand);
+  background: var(--sema-bg-page);
+  flex-shrink: 0;
+}
+
+.pane-bar__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sema-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.pane-bar__badge {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sema-text-muted);
+  background: var(--base-color-surface-sand);
+  padding: 2px 8px;
+  border-radius: var(--radius-btn);
+}
+
+/* ── Editor Textarea ── */
+.editor-textarea {
+  flex: 1;
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: var(--sp-5);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--sema-text-default);
+  background: transparent;
+  caret-color: var(--sema-accent);
+}
+
+.editor-textarea::placeholder {
+  color: var(--base-color-border-disabled);
+}
+
+/* ── Preview Area ── */
+.preview-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-5);
+}
+
+/* ── Diagram Card ── */
+.diagram-card {
+  position: relative;
+  background: var(--sema-bg-card);
+  border-radius: var(--radius-card);
+  padding: var(--sp-6);
+  width: 100%;
+  max-width: 700px;
+  border: 1px solid var(--base-color-surface-sand);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.diagram-card:hover {
+  box-shadow: 0 4px 16px rgba(33, 25, 34, 0.08);
+  transform: translateY(-2px);
+}
+
+.diagram-card__type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sema-text-muted);
+  background: var(--base-color-surface-sand);
+  padding: 3px 10px;
+  border-radius: var(--radius-btn);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--sp-4);
+}
+
+.diagram-card__svg-wrap {
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.diagram-card__svg-wrap svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ── Diagram Controls (always visible) ── */
+.diagram-controls {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-4);
+  display: flex;
+  gap: var(--sp-2);
+}
+
+/* ── Empty State ── */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  color: var(--sema-text-muted);
+  text-align: center;
+  padding: var(--sp-8);
+}
+
+.empty-state__icon {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-circle);
+  background: var(--base-color-surface-warm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sema-text-muted);
+}
+
+.empty-state__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sema-text-default);
+}
+
+.empty-state__sub {
+  font-size: 14px;
+  color: var(--sema-text-secondary);
+  max-width: 280px;
+  line-height: 1.5;
+}
+
+.empty-state__hint {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--base-color-surface-sand);
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--sema-text-secondary);
+}
+
+/* ── Error Card ── */
+.error-card {
+  background: #fff5f5;
+  border: 1px solid #fca5a5;
+  border-radius: var(--radius-card);
+  padding: var(--sp-5);
+  color: #9e0a0a;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  width: 100%;
+  max-width: 700px;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+
+/* Primary Red */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--sema-accent);
+  color: #fff;
+  font-family: var(--font-primary);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: var(--radius-btn);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.btn-primary:hover { background: #c60020; transform: translateY(-1px); }
+.btn-primary:active { background: #ad001c; transform: translateY(0); }
+.btn-primary:focus-visible { outline: 3px solid var(--sema-focus-ring); outline-offset: 2px; }
+
+/* Secondary Sand */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--base-color-surface-sand);
+  color: var(--sema-text-default);
+  font-family: var(--font-primary);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: var(--radius-btn);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.btn-secondary:hover { background: var(--base-color-border-hover); transform: translateY(-1px); }
+.btn-secondary:active { transform: translateY(0); }
+.btn-secondary:focus-visible { outline: 3px solid var(--sema-focus-ring); outline-offset: 2px; }
+
+/* Circular Action */
+.btn-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-circle);
+  background: var(--base-color-surface-warm);
+  color: var(--sema-text-default);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  flex-shrink: 0;
+}
+
+.btn-circle:hover { background: var(--base-color-border-disabled); transform: scale(1.08); }
+.btn-circle:active { transform: scale(0.96); }
+.btn-circle:focus-visible { outline: 3px solid var(--sema-focus-ring); outline-offset: 2px; }
+
+/* Download icon btn (red) */
+.btn-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--sema-accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-btn);
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-primary);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.btn-download:hover { background: #c60020; transform: translateY(-1px); }
+.btn-download:active { transform: translateY(0); }
+.btn-download + .btn-download { margin-left: var(--sp-2); }
+
+/* ============================================================
+   FILE INPUT (hidden)
+   ============================================================ */
+.file-input-hidden { display: none; }
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--base-color-surface-sand); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--base-color-border-disabled); }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.pg-footer {
+  height: 40px;
+  background: var(--sema-bg-dark);
+  color: var(--sema-text-muted);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-6);
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.anim-fade-in {
+  animation: fadeSlideIn 0.35s ease-out forwards;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  .pg-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: 40vh 1fr;
+  }
+  .pg-pane--left {
+    border-right: none;
+    border-bottom: 1px solid var(--base-color-surface-sand);
+  }
+}
