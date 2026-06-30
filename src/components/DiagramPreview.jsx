@@ -40,11 +40,15 @@ const DiagramCard = ({ id, definition, onDownload }) => {
   const type = detectType(definition);
 
   useEffect(() => {
+    // Generate a unique ID for this specific render to avoid Mermaid ID conflicts
+    // when the definition changes and we need to re-render.
+    const renderId = `mermaid-${id}-${Math.random().toString(36).substr(2, 9)}`;
+    
     const render = async () => {
       if (!containerRef.current || !definition) return;
       try {
         containerRef.current.innerHTML = '';
-        const { svg } = await mermaid.render(`mermaid-diagram-${id}`, definition);
+        const { svg } = await mermaid.render(renderId, definition);
         containerRef.current.innerHTML = svg;
         const svgEl = containerRef.current.querySelector('svg');
         if (svgEl) { svgEl.style.maxWidth = '100%'; svgEl.style.height = 'auto'; }

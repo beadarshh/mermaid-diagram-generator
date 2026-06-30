@@ -1,6 +1,105 @@
 import React, { useState, useRef } from 'react';
 import DiagramPreview from './components/DiagramPreview';
 
+const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY;
+
+const generateDiagram = async (promptText) => {
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${GROQ_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert at creating Mermaid diagrams. Given a user's description, generate the corresponding Mermaid code. Output ONLY the raw Mermaid code, DO NOT include the ```mermaid and ``` markdown wrappers, and DO NOT provide any explanations. Just the mermaid syntax."
+        },
+        {
+          role: "user",
+          content: promptText
+        }
+      ],
+      temperature: 0.1
+    })
+  });
+  
+  if (!response.ok) {
+    throw new Error('Failed to generate diagram');
+  }
+  
+  const data = await response.json();
+  let content = data.choices[0].message.content.trim();
+  
+  // Try to extract content inside ```mermaid ... ``` or just ``` ... ```
+  // This handles cases where the AI includes conversational text before the code block
+  const blockMatch = content.match(/```(?:mermaid)?\s*\n([\s\S]*?)\n```/);
+  if (blockMatch) {
+    content = blockMatch[1];
+  } else {
+    // If no block found, just strip any leading/trailing backticks as a fallback
+    content = content.replace(/^```(?:mermaid)?\n?/, '');
+    content = content.replace(/\n?```$/, '');
+  }
+  
+  return content.trim();
+};
+
+const updateDiagram = async (currentCode, promptText) => {
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${GROQ_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        {
+          role: "system",
+          content: "You are an expert at creating and updating Mermaid diagrams. Given the existing Mermaid code and a user's update instruction, output the updated Mermaid code. Output ONLY the raw Mermaid code, DO NOT include the ```mermaid and ``` markdown wrappers, and DO NOT provide any explanations. Just the mermaid syntax."
+        },
+        {
+          role: "user",
+          content: `Existing Code:\n${currentCode}\n\nUpdate Instruction: ${promptText}`
+        }
+      ],
+      temperature: 0.1
+    })
+  });
+  
+  if (!response.ok) {
+    throw new Error('Failed to update diagram');
+  }
+  
+  const data = await response.json();
+  let content = data.choices[0].message.content.trim();
+  
+  const blockMatch = content.match(/```(?:mermaid)?\s*\n([\s\S]*?)\n```/);
+  if (blockMatch) {
+    return blockMatch[1].trim();
+  } else {
+    content = content.replace(/^```(?:mermaid)?\n?/, '');
+    content = content.replace(/\n?```$/, '');
+    return content.trim();
+  }
+};
+
+const getActiveMermaidBlock = (text, cursor) => {
+  const regex = /```mermaid\n([\s\S]*?)\n```/g;
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    const start = match.index;
+    const end = match.index + match[0].length;
+    if (cursor >= start && cursor <= end) {
+      return { start, end, code: match[1], fullBlock: match[0] };
+    }
+  }
+  return null;
+};
+
 const DEFAULT_CONTENT = `# System Architecture
 
 Welcome to DiagramGen! Edit the markdown on the left to see your diagrams update in real-time.
@@ -72,7 +171,84 @@ const EditIcon = () => (
 
 function App() {
   const [content, setContent] = useState(DEFAULT_CONTENT);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [cursorPosition, setCursorPosition] = useState(0);
   const fileInputRef = useRef(null);
+
+  const handleKeyDown = async (e) => {
+    if (e.key === 'Enter') {
+      const textarea = e.target;
+      const cursorPosition = textarea.selectionStart;
+      const textBeforeCursor = content.substring(0, cursorPosition);
+      const textAfterCursor = content.substring(cursorPosition);
+      
+      const linesBeforeCursor = textBeforeCursor.split('\n');
+      const currentLineIndex = linesBeforeCursor.length - 1;
+      const currentLine = linesBeforeCursor[currentLineIndex];
+      
+      // Match a block starting with // and ending with // just before the cursor
+      // This supports both single-line and multi-line prompts
+      const multiLineRegex = /\/\/((?:(?!\/\/)[\s\S])+)\/\/\s*$/;
+      const multiLineMatch = textBeforeCursor.match(multiLineRegex);
+      
+      // Fallback: match a single line starting with // (with optional trailing //)
+      const singleLineMatch = currentLine.match(/^\s*\/\/\s*(.+?)(?:\s*\/\/)?\s*$/);
+      
+      if (multiLineMatch || singleLineMatch) {
+        e.preventDefault();
+        const promptText = multiLineMatch ? multiLineMatch[1].trim() : singleLineMatch[1].trim();
+        setIsGenerating(true);
+        
+        try {
+          const generatedMermaid = await generateDiagram(promptText);
+          const promptComment = `<!-- Prompt: ${promptText} -->\n`;
+          const newBlock = promptComment + '```mermaid\n' + generatedMermaid + '\n```\n';
+          
+          if (multiLineMatch) {
+            const textBeforeMatch = textBeforeCursor.substring(0, multiLineMatch.index);
+            setContent(textBeforeMatch + newBlock + textAfterCursor);
+          } else {
+            linesBeforeCursor[currentLineIndex] = newBlock;
+            setContent(linesBeforeCursor.join('\n') + textAfterCursor);
+          }
+          
+        } catch (error) {
+          console.error(error);
+          const errorMsg = `> **Error generating diagram:** ${error.message}\n`;
+          if (multiLineMatch) {
+            const textBeforeMatch = textBeforeCursor.substring(0, multiLineMatch.index);
+            setContent(textBeforeMatch + '\n' + errorMsg + textAfterCursor);
+          } else {
+            linesBeforeCursor[currentLineIndex] = '\n' + errorMsg;
+            setContent(linesBeforeCursor.join('\n') + textAfterCursor);
+          }
+        } finally {
+          setIsGenerating(false);
+        }
+      }
+    }
+  };
+
+  const handleUpdateDiagram = async (promptText, activeBlock) => {
+    if (!promptText.trim()) return;
+    setIsGenerating(true);
+    
+    try {
+      const updatedMermaid = await updateDiagram(activeBlock.code, promptText);
+      const updateComment = `<!-- Update: ${promptText} -->\n`;
+      const newBlock = updateComment + '```mermaid\n' + updatedMermaid + '\n```';
+      
+      const textBefore = content.substring(0, activeBlock.start);
+      const textAfter = content.substring(activeBlock.end);
+      
+      setContent(textBefore + newBlock + textAfter);
+    } catch (error) {
+      console.error(error);
+      alert('Error updating diagram: ' + error.message);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
@@ -133,14 +309,54 @@ function App() {
               <EditIcon />
               Markdown Editor
             </span>
-            <span className="pane-bar__badge">UTF-8</span>
+            
+            {(() => {
+              const activeBlock = getActiveMermaidBlock(content, cursorPosition);
+              if (!activeBlock) return null;
+              return (
+                <div style={{ display: 'flex', flex: 1, margin: '0 16px' }}>
+                  <input 
+                    type="text" 
+                    placeholder="Update this diagram... (Press Enter)" 
+                    style={{ 
+                      flex: 1, 
+                      padding: '4px 8px', 
+                      borderRadius: '4px', 
+                      border: '1px solid var(--base-color-surface-sand)', 
+                      fontSize: '12px',
+                      fontFamily: 'var(--font-primary)',
+                      outline: 'none'
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        handleUpdateDiagram(e.target.value, activeBlock);
+                        e.target.value = '';
+                      }
+                    }}
+                    disabled={isGenerating}
+                  />
+                </div>
+              );
+            })()}
+
+            <span className="pane-bar__badge">
+              {isGenerating ? (
+                <span style={{ color: 'var(--sema-blue)' }}>GENERATING AI DIAGRAM...</span>
+              ) : (
+                "UTF-8"
+              )}
+            </span>
           </div>
           <textarea
             className="editor-textarea"
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder={`Paste your Markdown here...\n\n\`\`\`mermaid\ngraph TD\n  A[Start] --> B[Process]\n\`\`\``}
+            onSelect={(e) => setCursorPosition(e.target.selectionStart)}
+            onKeyDown={handleKeyDown}
+            placeholder={`Paste your Markdown here...\n\nType // a flow chart of login // and press Enter to generate a diagram with AI.`}
             spellCheck={false}
+            disabled={isGenerating}
+            style={{ opacity: isGenerating ? 0.5 : 1 }}
           />
         </div>
 
