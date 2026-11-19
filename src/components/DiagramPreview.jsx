@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
 
 mermaid.initialize({
@@ -38,6 +38,21 @@ const detectType = (def) => {
 const DiagramCard = ({ id, definition, onDownload }) => {
   const containerRef = useRef(null);
   const type = detectType(definition);
+  const [menu, setMenu] = useState(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('click', close);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('click', close);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [menu]);
 
   useEffect(() => {
     // Generate a unique ID for this specific render to avoid Mermaid ID conflicts
@@ -68,7 +83,32 @@ const DiagramCard = ({ id, definition, onDownload }) => {
   };
 
   return (
-    <div className="diagram-card anim-fade-in">
+    <div
+      className="diagram-card anim-fade-in"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenu({ x: e.clientX, y: e.clientY });
+      }}
+    >
+      {menu && (
+        <div
+          role="menu"
+          style={{
+            position: 'fixed', top: menu.y, left: menu.x, zIndex: 1000,
+            background: '#fff', border: '1px solid #ddd', borderRadius: 8,
+            boxShadow: '0 8px 24px rgba(0,0,0,.18)', padding: 6,
+            display: 'flex', flexDirection: 'column', gap: 4, minWidth: 160,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button className="btn-download" role="menuitem" onClick={() => { handleExport('svg'); setMenu(null); }}>
+            <DownloadSvgIcon /> Download SVG
+          </button>
+          <button className="btn-download" role="menuitem" onClick={() => { handleExport('png'); setMenu(null); }}>
+            <ImgIcon /> Download PNG
+          </button>
+        </div>
+      )}
 
       {/* Type badge */}
       <div className="diagram-card__type-badge">
